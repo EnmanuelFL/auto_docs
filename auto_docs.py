@@ -1,42 +1,93 @@
+from datetime import datetime
 from pathlib import Path
+import shutil
 
-def documents(folders):
-        files = [p for p in folders.iterdir() if p.is_file()]
-        category = {
-            ".jpg": "Imagenes",
-            ".png": "Imagenes",
-            ".pdf": "Documentos",
-            ".docx": "Documentos"
-        }
-        moved = 0
-        summary = {}
-        for file in files:
-            if file.name == Path(__file__).name:
-                continue
-            try:
-                print(f"El archivo {file.name} es {file.suffix.lower()}")
-                folder_name = category.get(file.suffix.lower(), "Otros")
-                purpose_folder = folders / folder_name
-                purpose_folder.mkdir(exist_ok=True)
-                
-                contador = 1
-                purpose = purpose_folder / file.name
-                while purpose.exists():
-                    new_name = f"{file.stem}_{contador}{file.suffix}"
-                    purpose = purpose_folder / new_name
-                    contador += 1
-                file.rename(purpose)
-                moved += 1
-                summary[folder_name] = summary.get(folder_name, 0) + 1
-            except Exception as e:
-                print(f"No se pudo mover {file.name}: {e}")
-        for folder, amount in summary.items():
-            print(f"{folder}: {amount}")
+CATEGORIES = {
+    ".jpg": "Imagenes",
+    ".jpeg": "Imagenes",
+    ".png": "Imagenes",
+    ".gif": "Imagenes",
+    ".webp": "Imagenes",
+    ".svg": "Imagenes",
+    ".pdf": "Documentos",
+    ".docx": "Documentos",
+    ".doc": "Documentos",
+    ".txt": "Documentos",
+    ".xlsx": "Documentos",
+    ".csv": "Documentos",
+    ".pptx": "Documentos",
+    ".zip": "Comprimidos",
+    ".rar": "Comprimidos",
+    ".7z": "Comprimidos",
+    ".mp4": "Videos",
+    ".mkv": "Videos",
+    ".avi": "Videos",
+    ".mov": "Videos",
+    ".mp3": "Audio",
+    ".wav": "Audio",
+    ".flac": "Audio",
+    ".exe": "Instaladores",
+    ".msi": "Instaladores",
+}
 
-        print(f"Se han movido: {moved} archivos")
+IGNORED_EXTENSIONS = {".crdownload", ".part", ".tmp", ".opdownload"}
+IGNORED_FILES = {"desktop.ini", "thumbs.db", ".ds_store", "registro.log"}
 
-    
+
+def write_log(log_path: Path, message: str):
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    with log_path.open("a", encoding="utf-8") as log_file:
+        log_file.write(f"[{timestamp}] {message}\n")
+
+
+def documents(base_folder: Path | None = None):
+    if base_folder is None:
+        base_folder = Path.home() / "Downloads" / "Prueba"
+
+    if not base_folder.exists():
+        print(f"La carpeta no existe: {base_folder}")
+        return
+
+    log_path = base_folder / "registro.log"
+    movidos = 0
+    omitidos = 0
+    errores = 0
+
+    files = [p for p in base_folder.iterdir() if p.is_file()]
+    for file in files:
+        ext = file.suffix.lower()
+
+        if file.name.lower() in IGNORED_FILES or ext in IGNORED_EXTENSIONS:
+            omitidos += 1
+            continue
+
+        folder_name = CATEGORIES.get(ext, "Otros")
+        dest_folder = base_folder / folder_name
+        dest_folder.mkdir(exist_ok=True)
+
+        contador = 1
+        dest_path = dest_folder / file.name
+        while dest_path.exists():
+            new_name = f"{file.stem}_{contador}{file.suffix}"
+            dest_path = dest_folder / new_name
+            contador += 1
+
+        try:
+            shutil.move(str(file), str(dest_path))
+            movidos += 1
+            msg = f"Movido: {file.name} -> {folder_name}/{dest_path.name}"
+            print(msg)
+            write_log(log_path, msg)
+        except OSError as e:
+            errores += 1
+            msg = f"Error al mover {file.name}: {e}"
+            print(msg)
+            write_log(log_path, msg)
+
+    resumen = f"Resumen -> Movidos: {movidos} | Omitidos: {omitidos} | Errores: {errores}"
+    print(resumen)
+    write_log(log_path, resumen)
+
+
 if __name__ == "__main__":
-        documents(Path.home() / "Downloads")
-        input("Presiona Enter para cerrar...")
-
+    documents()
