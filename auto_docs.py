@@ -42,7 +42,7 @@ def write_log(log_path: Path, message: str):
 
 def documents(base_folder: Path | None = None):
     if base_folder is None:
-        base_folder = Path.home() / "Downloads" / "Prueba"
+        base_folder = Path.home() / "Downloads" 
 
     if not base_folder.exists():
         print(f"La carpeta no existe: {base_folder}")
@@ -54,7 +54,15 @@ def documents(base_folder: Path | None = None):
     errores = 0
 
     files = [p for p in base_folder.iterdir() if p.is_file()]
+    otros_folder = base_folder / "Otros"
+    if otros_folder.is_dir():
+        files.extend(p for p in otros_folder.iterdir() if p.is_file())
+
+    script_path = Path(__file__).resolve()
     for file in files:
+        if file.resolve() == script_path:
+            continue
+
         ext = file.suffix.lower()
 
         if file.name.lower() in IGNORED_FILES or ext in IGNORED_EXTENSIONS:
@@ -63,6 +71,9 @@ def documents(base_folder: Path | None = None):
 
         folder_name = CATEGORIES.get(ext, "Otros")
         dest_folder = base_folder / folder_name
+        if file.parent == dest_folder:
+            continue
+
         dest_folder.mkdir(exist_ok=True)
 
         contador = 1
