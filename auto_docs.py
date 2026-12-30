@@ -1,6 +1,7 @@
 from datetime import datetime
 from pathlib import Path
 import shutil
+import sys
 
 CATEGORIES = {
     ".jpg": "Imagenes",
@@ -102,3 +103,5 @@ def documents(base_folder: Path | None = None):
 
 if __name__ == "__main__":
     documents()
+    if "--auto" not in sys.argv:
+        input("Presiona Enter para cerrar...")
